@@ -65,6 +65,37 @@ namespace G4 {
         public void overwrite_to (ListStore store) {
             var musics = new GenericArray<Music> (_musics.length);
             get_sorted_musics (musics);
+
+            // Check for multiple discs
+            if (musics.length > 0) {
+                int min_disc = musics[0].disc;
+                int max_disc = min_disc;
+                for (var i = 1; i < musics.length; i++) {
+                    var d = musics[i].disc;
+                    if (d < min_disc) min_disc = d;
+                    if (d > max_disc) max_disc = d;
+                }
+
+                if (min_disc != max_disc) {
+                    var result = new GenericArray<Music> (musics.length + 4);
+                    int current_disc = -1;
+                    for (var i = 0; i < musics.length; i++) {
+                        var d = musics[i].disc;
+                        if (d != current_disc) {
+                            current_disc = d;
+                            var header = new Music.empty ();
+                            header.title = _("Disc %d").printf (d > 0 ? d : 1);
+                            header.disc = d;
+                            header.is_disc_header = true;
+                            result.add (header);
+                        }
+                        result.add (musics[i]);
+                    }
+                    store.splice (0, store.get_n_items (), (Object[]) result.data);
+                    return;
+                }
+            }
+
             store.splice (0, store.get_n_items (), (Object[]) musics.data);
         }
 
