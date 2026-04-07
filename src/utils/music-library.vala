@@ -261,14 +261,98 @@ namespace G4 {
         }
     }
 
+    public class Genre : Music {
+        protected HashTable<unowned string, Album> _albums = new HashTable<unowned string, Album> (str_hash, str_equal);
+
+        public Genre (Music music, string genre_name) {
+            base.titled (genre_name, music.uri);
+            base.genre = genre_name;
+            base._title_key = genre_name.collate_key_for_filename ();
+            base.date = music.date;
+            base.uri = music.uri;
+        }
+
+        public uint length {
+            get {
+                return _albums.length;
+            }
+        }
+
+        public override string get_abbreviation () {
+            return parse_abbreviation (genre);
+        }
+
+        public bool add_music (Music music) {
+            unowned string key;
+            unowned var album_key = music.album_key;
+            Album album;
+            if (!_albums.lookup_extended (album_key, out key, out album)) {
+                album = new Album (music);
+                album.album_artist = "";
+                _albums[album_key] = album;
+            }
+            var added = album.add_music (music);
+            if (added && album.has_cover && !has_cover) {
+                has_cover = true;
+                uri = album.uri;
+            }
+            return added;
+        }
+
+        public new Album? @get (string name) {
+            return _albums[name];
+        }
+
+        public void get_sorted_albums (GenericArray<Album> albums) {
+            _albums.foreach ((name, album) => albums.add (album));
+            albums.sort (compare_album);
+        }
+
+        public void get_sorted_musics (GenericArray<Music> musics) {
+            var arr = new GenericArray<Album> (_albums.length);
+            get_sorted_albums (arr);
+            arr.foreach ((album) => album.get_sorted_musics (musics));
+        }
+
+        public void overwrite_store (ListStore store) {
+            var arr = new GenericArray<Album> (_albums.length);
+            get_sorted_albums (arr);
+            store.splice (0, store.get_n_items (), (Object[]) arr.data);
+        }
+
+        public bool remove_music (Music music) {
+            unowned var album_key = music.album_key;
+            var album = _albums[album_key];
+            if (album is Album) {
+                var ret = album.remove_music (music);
+                if (album.length == 0)
+                    _albums.remove (album_key);
+                return ret;
+            }
+            return _albums.foreach_remove ((name, album) => album.remove_music (music) && album.length == 0) > 0;
+        }
+
+        public Playlist to_playlist () {
+            var playlist = new Playlist (title);
+            get_sorted_musics (playlist.items);
+            playlist.set_cover_uri ();
+            return playlist;
+        }
+
+        private static int compare_album (Music m1, Music m2) {
+            return (m1.date > 0 && m2.date > 0) ? (int) (m1.date - m2.date) : strcmp (m1._album_key, m2._album_key);
+        }
+    }
+
     public class MusicLibrary : Object {
         private HashTable<unowned string, Album> _albums = new HashTable<unowned string, Album> (str_hash, str_equal);        
         private HashTable<unowned string, Artist> _artists = new HashTable<unowned string, Artist> (str_hash, str_equal);        
+        private HashTable<unowned string, Genre> _genres = new HashTable<unowned string, Genre> (str_hash, str_equal);        
         private HashTable<unowned string, Playlist> _playlists = new HashTable<unowned string, Playlist> (str_hash, str_equal);        
 
         public bool empty {
             get {
-                return _albums.length == 0 && _artists.length == 0 && _playlists.length == 0;
+                return _albums.length == 0 && _artists.length == 0 && _genres.length == 0 && _playlists.length == 0;
             }
         }
 
@@ -281,6 +365,12 @@ namespace G4 {
         public uint artist_count {
             get {
                 return _artists.length;
+            }
+        }
+
+        public uint genre_count {
+            get {
+                return _genres.length;
             }
         }
 
@@ -312,6 +402,18 @@ namespace G4 {
                 }
             }
             added |= artist.add_music (music);
+
+            unowned var genre_name = music.genre;
+            if (genre_name.length > 0) {
+                Genre genre;
+                lock (_genres) {
+                    if (!_genres.lookup_extended (genre_name, out key, out genre)) {
+                        genre = new Genre (music, genre_name);
+                        _genres[genre_name] = genre;
+                    }
+                }
+                added |= genre.add_music (music);
+            }
             return added;
         }
 
@@ -342,6 +444,12 @@ namespace G4 {
             }
         }
 
+        public Genre? get_genre (string key) {
+            lock (_genres) {
+                return _genres[key];
+            }
+        }
+
         public Playlist? get_playlist (string key) {
             lock (_playlists) {
                 return _playlists[key];
@@ -363,6 +471,15 @@ namespace G4 {
                 _artists.foreach ((name, artist) => arr.add (artist));
             }
             arr.sort (Music.compare_by_artist);
+            store.splice (0, store.get_n_items (), (Object[]) arr.data);
+        }
+
+        public void overwrite_genres_to (ListStore store) {
+            var arr = new GenericArray<Music> (_genres.length);
+            lock (_genres) {
+                _genres.foreach ((name, genre) => arr.add (genre));
+            }
+            arr.sort (Music.compare_by_title);
             store.splice (0, store.get_n_items (), (Object[]) arr.data);
         }
 
@@ -397,6 +514,20 @@ namespace G4 {
                         _artists.remove (artist_name);
                 } else {
                     _artists.foreach_remove ((name, artist) => artist.remove_music (music) && artist.length == 0);
+                }
+            }
+
+            unowned var genre_name = music.genre;
+            if (genre_name.length > 0) {
+                lock (_genres) {
+                    var genre = _genres[genre_name];
+                    if (genre is Genre) {
+                        genre.remove_music (music);
+                        if (genre.length == 0)
+                            _genres.remove (genre_name);
+                    } else {
+                        _genres.foreach_remove ((name, genre) => genre.remove_music (music) && genre.length == 0);
+                    }
                 }
             }
         }
@@ -436,6 +567,9 @@ namespace G4 {
                 lock (_artists) {
                     _artists.foreach_remove ((name, artist) => artist.remove_music (music) && artist.length == 0);
                 }
+                lock (_genres) {
+                    _genres.foreach_remove ((name, genre) => genre.remove_music (music) && genre.length == 0);
+                }
             });
             return n_removed != 0;
         }
@@ -446,6 +580,9 @@ namespace G4 {
             }
             lock (_artists) {
                 _artists.remove_all ();
+            }
+            lock (_genres) {
+                _genres.remove_all ();
             }
             lock (_playlists) {
                 _playlists.remove_all ();
