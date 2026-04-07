@@ -11,6 +11,7 @@ namespace G4 {
         public string genre = "";
         public int track = 0;
         public int disc = 0;
+        public bool is_disc_header = false;
         public bool has_cover = false;
         public int64 modified_time = 0;
         public string uri = "";
