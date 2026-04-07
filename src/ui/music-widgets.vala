@@ -3,6 +3,7 @@ namespace G4 {
     namespace PageName {
         public const string ALBUM = "album";
         public const string ARTIST = "artist";
+        public const string GENRE = "genre";
         public const string PLAYING = "playing";
         public const string PLAYLIST = "playlist";
     }

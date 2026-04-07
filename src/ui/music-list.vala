@@ -384,6 +384,8 @@ namespace G4 {
                 ((Album) _music_node).overwrite_to (_data_store);
             } else if (_music_node is Artist) {
                 ((Artist) _music_node).overwrite_store (_data_store);
+            } else if (_music_node is Genre) {
+                ((Genre) _music_node).overwrite_store (_data_store);
             }
             return _data_store.get_n_items ();
         }
