@@ -333,12 +333,25 @@ namespace G4 {
             var is_artist_playlist = is_playlist && from_artist;
             var sort_mode = is_artist_playlist ? SortMode.ALBUM : SortMode.TITLE;
             var list = new MusicList (_app, typeof (Music), album, is_playlist);
-            list.item_activated.connect ((position, obj) => play_current_list ((int) position));
+            list.max_columns = 1;
+            list.item_activated.connect ((position, obj) => {
+                var music = obj as Music;
+                if (music != null && !((!)music).is_disc_header)
+                    play_current_list ((int) position);
+            });
             list.item_binded.connect ((item) => {
                 var entry = (MusicEntry) item.child;
                 var music = (Music) item.item;
-                entry.paintable = _loading_paintable;
-                entry.set_titles (music, sort_mode);
+                if (music.is_disc_header) {
+                    entry.paintable = null;
+                    entry.title = music.title;
+                    entry.subtitle = "";
+                    entry.set_disc_header_style (true);
+                } else {
+                    entry.paintable = _loading_paintable;
+                    entry.set_disc_header_style (false);
+                    entry.set_titles (music, sort_mode);
+                }
             });
             bind_music_list_properties (list, is_playlist);
             return list;
@@ -704,11 +717,24 @@ namespace G4 {
         private string? _album_key_of_list = null;
 
         private void play_current_list (int index = 0) {
+            // Adjust index: subtract disc headers that appear before this position
+            var real_index = index;
+            if (_current_list.playable && index > 0) {
+                var model = _current_list.filter_model;
+                var headers_before = 0;
+                for (var i = 0; i < index && i < (int) model.get_n_items (); i++) {
+                    var m = model.get_item (i) as Music;
+                    if (m != null && ((!)m).is_disc_header)
+                        headers_before++;
+                }
+                real_index = index - headers_before;
+            }
+
             if (_app.current_list == _current_list.filter_model) {
-                _app.current_item = index;
+                _app.current_item = real_index;
             } else if (_current_list.playable) {
                 var playlist = _current_list.get_as_playlist ();
-                _app.current_item = _app.insert_after_current (playlist) + index;
+                _app.current_item = _app.insert_after_current (playlist) + real_index;
             }
             if (!_app.player.playing) {
                 _app.player.play ();

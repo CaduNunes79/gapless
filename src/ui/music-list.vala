@@ -49,6 +49,7 @@ namespace G4 {
             _thmbnailer = app.thumbnailer;
 
             _grid_view.max_columns = 5;
+            _grid_view.min_columns = 1;
             _grid_view.margin_start = 6;
             _grid_view.margin_end = 6;
             _grid_view.model = _selection = new Gtk.MultiSelection (_filter_model);
@@ -119,6 +120,16 @@ namespace G4 {
         public Gtk.FilterListModel filter_model {
             get {
                 return _filter_model;
+            }
+        }
+
+        public uint max_columns {
+            get {
+                return _grid_view.max_columns;
+            }
+            set {
+                _grid_view.max_columns = value;
+                _grid_view.min_columns = value;
             }
         }
 
@@ -259,7 +270,8 @@ namespace G4 {
             var count = _filter_model.get_n_items ();
             for (var i = 0; i < count; i++) {
                 var music = (Music) _filter_model.get_item (i);
-                items.add (music);
+                if (!music.is_disc_header)
+                    items.add (music);
             }
             return playlist;
         }

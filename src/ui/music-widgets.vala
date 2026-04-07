@@ -190,6 +190,21 @@ namespace G4 {
                     break;
             }
         }
+
+        public void set_disc_header_style (bool is_header) {
+            _image.visible = !is_header;
+            if (is_header) {
+                _title.add_css_class ("heading");
+                _title.add_css_class ("dim-label");
+                margin_top = 6;
+                margin_bottom = 2;
+            } else {
+                _title.remove_css_class ("heading");
+                _title.remove_css_class ("dim-label");
+                margin_top = 0;
+                margin_bottom = 0;
+            }
+        }
     }
 
     public string[] build_action_target_for_album (Album album) {
