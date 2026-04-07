@@ -37,13 +37,25 @@ namespace G4 {
 
             //  Must load tag cache after the app register (GLib init), to make sort works
             _loader.load_tag_cache ();
+            SmartPlaylistFile.load_smart_playlists (_loader.library);
+
 
             _actions = new ActionHandles (this);
 
             _current_list.model = _music_queue;
             _current_list.items_changed.connect (on_music_list_changed);
             _music_queue.items_changed.connect (on_music_library_changed);
-            _loader.loading_changed.connect ((loading) => _loading = loading);
+            _loader.loading_changed.connect ((loading) => {
+                _loading = loading;
+                // Evaluate smart playlists now that items are loaded
+                if (!_loading) {
+                    foreach (var playlist in _loader.library.get_playlists ()) {
+                        if (playlist is SmartPlaylist) {
+                            _loader.library.evaluate_smart_playlist ((SmartPlaylist) playlist);
+                        }
+                    }
+                }
+            });
             _loader.music_found.connect (on_music_found);
             _loader.music_lost.connect (on_music_lost);
 
@@ -489,6 +501,14 @@ namespace G4 {
             var dialog = new PlaylistDialog (this);
             var pls = yield dialog.choose (Window.get_default ());
             if (pls != null) {
+                if (pls is SmartPlaylist) {
+                    var sp = (SmartPlaylist) pls;
+                    SmartPlaylistFile.save_smart_playlist (sp);
+                    _loader.library.evaluate_smart_playlist (sp);
+                    playlist_added (_loader.library.add_playlist (sp));
+                    return;
+                }
+
                 var list_uri = ((!)pls).list_uri;
                 if (list_uri.length > 0) {
                     playlist.set_list_uri (list_uri);

@@ -25,6 +25,18 @@ namespace G4 {
             new_btn.clicked.connect (() => close_with_result (new Playlist ("")));
             header.pack_start (new_btn);
 
+            var smart_btn = new Gtk.Button.from_icon_name ("emblem-system-symbolic");
+            smart_btn.tooltip_text = _("New Smart Playlist");
+            smart_btn.clicked.connect (() => {
+                var dialog = new SmartPlaylistDialog (_app);
+                dialog.choose.begin (Window.get_default (), (obj, res) => {
+                    var sp = dialog.choose.end (res);
+                    if (sp != null)
+                        close_with_result (sp);
+                });
+            });
+            header.pack_start (smart_btn);
+
             header.pack_end (search_btn);
 
             var search_bar = new Gtk.SearchBar ();

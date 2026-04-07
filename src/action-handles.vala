@@ -29,6 +29,7 @@ namespace G4 {
     public const string ACTION_SEARCH = "search";
     public const string ACTION_SELECT = "select";
     public const string ACTION_TOGGLE_SEARCH = "toggle-search";
+    public const string ACTION_EDIT_SMART_PLAYLIST = "edit-smart-playlist";
 
     struct ActionShortKey {
         public unowned string name;
@@ -62,6 +63,7 @@ namespace G4 {
                 { ACTION_SORT, sort_by, "s", "'2'" },
                 { ACTION_TOGGLE_SORT, toggle_sort },
                 { ACTION_TRASH_FILE, trash_file, "s" },
+                { ACTION_EDIT_SMART_PLAYLIST, edit_smart_playlist, "s" },
                 { ACTION_QUIT, () => _app.quit () }
             };
             app.add_action_entries (action_entries, this);
@@ -136,6 +138,37 @@ namespace G4 {
             var music = uri != null ? _app.loader.find_cache ((!)uri) : null;
             if (music != null)
                 _export_cover_async.begin ((!)music, (obj, res) => _export_cover_async.end (res));
+        }
+
+        private void edit_smart_playlist (SimpleAction action, Variant? parameter) {
+            var uri = parameter?.get_string () ?? "";
+            print ("DEBUG edit_smart_playlist: uri='%s'\n", uri);
+            var playlist = _app.loader.library.get_playlist (uri);
+            print ("DEBUG edit_smart_playlist: playlist found=%s, is SmartPlaylist=%s\n",
+                (playlist != null).to_string (), (playlist is SmartPlaylist).to_string ());
+            if (playlist is SmartPlaylist) {
+                var sp_edit = (SmartPlaylist) playlist;
+                print ("DEBUG edit_smart_playlist: rules.length=%d\n", (int) sp_edit.rules.length);
+                for (int i = 0; i < sp_edit.rules.length; i++) {
+                    print ("DEBUG edit_smart_playlist: rule[%d] field=%s op=%s val=%s\n",
+                        i, sp_edit.rules[i].field.to_string (), sp_edit.rules[i].op.to_string (), sp_edit.rules[i].value);
+                }
+                var dialog = new SmartPlaylistDialog (_app, sp_edit);
+                dialog.choose.begin (Window.get_default (), (obj, res) => {
+                    var sp = dialog.choose.end (res);
+                    if (sp != null) {
+                        var final_sp = (!)sp;
+                        SmartPlaylistFile.save_smart_playlist (final_sp);
+                        _app.loader.library.evaluate_smart_playlist (final_sp);
+                        var actual_sp = _app.loader.library.add_playlist (final_sp);
+                        _app.playlist_added (actual_sp);
+                        var win = _app.active_window as Window;
+                        if (win != null) {
+                            ((!)win).open_page (actual_sp.list_uri);
+                        }
+                    }
+                });
+            }
         }
 
         private Playlist? parse_playlist_from_music_uri (string? uri) {

@@ -239,7 +239,9 @@ namespace G4 {
         }
 
         public void extend (GenericArray<Music> musics) {
-            items.extend (musics, (src) => src);
+            for (uint i = 0; i < musics.length; i++) {
+                add_music (musics[i]);
+            }
         }
 
         public new bool remove_music (Music music) {
@@ -444,7 +446,22 @@ namespace G4 {
                     }
                 }
                 added |= genre.add_music (music);
+                foreach (var playlist in _playlists.get_values ()) {
+                    if (playlist is SmartPlaylist) {
+                        var sp = (SmartPlaylist) playlist;
+                        if (sp.live_updating) {
+                            if (sp.evaluate_music (music)) {
+                                if (!sp.contains (music.uri)) {
+                                    sp.add_music (music);
+                                    sp.apply_limit ();
+                                    sp.set_cover_uri ();
+                                }
+                            }
+                        }
+                    }
+                }
             }
+
             return added;
         }
 
@@ -453,8 +470,13 @@ namespace G4 {
             Playlist oldlist;
             lock (_playlists) {
                 if (_playlists.lookup_extended (playlist.list_uri, out key, out oldlist)) {
-                    if (oldlist != playlist)
-                        oldlist.copy_from (playlist);
+                    if (oldlist != playlist) {
+                        if (oldlist is SmartPlaylist && playlist is SmartPlaylist) {
+                            ((SmartPlaylist) oldlist).copy_from_smart ((SmartPlaylist) playlist);
+                        } else {
+                            oldlist.copy_from (playlist);
+                        }
+                    }
                     return oldlist;
                 } else {
                     _playlists.insert (playlist.list_uri, playlist);
@@ -462,6 +484,33 @@ namespace G4 {
             }
             return playlist;
         }
+
+        public GenericArray<Playlist> get_playlists () {
+            var arr = new GenericArray<Playlist> ();
+            lock (_playlists) {
+                foreach (var playlist in _playlists.get_values ()) {
+                    arr.add (playlist);
+                }
+            }
+            return arr;
+        }
+
+        public void evaluate_smart_playlist (SmartPlaylist sp) {
+            sp.clear ();
+            foreach (var album in _albums.get_values ()) {
+                var musics = new GenericArray<Music> ();
+                ((Album)album).get_sorted_musics (musics);
+                for (uint i = 0; i < musics.length; i++) {
+                    var music = musics[i];
+                    if (sp.evaluate_music (music)) {
+                        sp.add_music (music);
+                    }
+                }
+            }
+            sp.apply_limit ();
+            sp.set_cover_uri ();
+        }
+
 
         public Album? get_album (string key) {
             lock (_albums) {
@@ -558,6 +607,18 @@ namespace G4 {
                             _genres.remove (genre_name);
                     } else {
                         _genres.foreach_remove ((name, genre) => genre.remove_music (music) && genre.length == 0);
+                    }
+                }
+            }
+
+            foreach (var playlist in _playlists.get_values ()) {
+                if (playlist is SmartPlaylist) {
+                    var sp = (SmartPlaylist) playlist;
+                    if (sp.live_updating) {
+                        if (sp.contains (music.uri)) {
+                            sp.remove_music (music);
+                            sp.set_cover_uri ();
+                        }
                     }
                 }
             }

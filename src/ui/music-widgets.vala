@@ -301,6 +301,12 @@ namespace G4 {
                 section2.append_item (create_menu_item_for_uri (list_uri, _("Show List _File"), ACTION_APP + ACTION_SHOW_FILE));
                 section2.append_item (create_menu_item_for_uri (list_uri, _("_Move to Trash"), ACTION_APP + ACTION_TRASH_FILE));
                 menu.append_section (null, section2);
+                
+                if (album is SmartPlaylist) {
+                    var section3 = new Menu ();
+                    section3.append_item (create_menu_item_for_uri (list_uri, _("_Edit Rules…"), ACTION_APP + ACTION_EDIT_SMART_PLAYLIST));
+                    menu.append_section (null, section3);
+                }
             }
         }
         return menu;

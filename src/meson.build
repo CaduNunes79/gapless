@@ -20,6 +20,7 @@ sources = [
   'ui/play-panel.vala',
   'ui/playlist-dialog.vala',
   'ui/preferences.vala',
+  'ui/smart-playlist-dialog.vala',
   'ui/stable-label.vala',
   'ui/store-panel.vala',
   'ui/taglist-dialog.vala',
@@ -36,6 +37,8 @@ sources = [
   'utils/music-loader.vala',
   'utils/playlist-file.vala',
   'utils/portal.vala',
+  'utils/smart-playlist.vala',
+  'utils/smart-playlist-file.vala',
   'utils/tag-cache.vala',
   'utils/thumbnailer.vala',
 ]
