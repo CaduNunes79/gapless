@@ -9,6 +9,8 @@ namespace G4 {
         [GtkChild]
         private unowned Gtk.Label index_label;
         [GtkChild]
+        private unowned Gtk.Button loved_btn;
+        [GtkChild]
         private unowned Gtk.Box music_box;
         [GtkChild]
         private unowned Gtk.Image music_cover;
@@ -166,6 +168,7 @@ namespace G4 {
             music_album.label = music?.album ?? "";
             music_artist.label = music?.artist ?? "";
             music_title.label = music?.title ?? "";
+            loved_btn.icon_name = (music?.loved ?? false) ? "emblem-favorite-symbolic" : "non-starred-symbolic";
 
             var empty = _app.current_music == null && _app.current_list.get_n_items () == 0;
             initial_label.visible = empty;

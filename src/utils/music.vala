@@ -14,6 +14,8 @@ namespace G4 {
         public bool is_disc_header = false;
         public bool has_cover = false;
         public int64 modified_time = 0;
+        public uint duration = 0;
+        public bool loved = false;
         public string uri = "";
 
         //  for runtime
@@ -136,6 +138,12 @@ namespace G4 {
                 disc = (int) avn;
                 changed = true;
             }
+            uint64 dur = 0;
+            if (tags.get_uint64 (Gst.Tags.DURATION, out dur)
+                    && dur > 0 && duration != (uint) (dur / Gst.SECOND)) {
+                duration = (uint) (dur / Gst.SECOND);
+                changed = true;
+            }
             Gst.Sample? sample = null;
             if (tags.get_sample (Gst.Tags.IMAGE, out sample)
                     && has_cover != (sample != null)) {
@@ -165,6 +173,7 @@ namespace G4 {
             genre = dis.read_string ();
             track = (int) dis.read_size ();
             disc = (int) dis.read_size ();
+            duration = dis.read_uint32 ();
 
             update_album_key ();
             _artist_key = artist.collate_key_for_filename ();
@@ -184,6 +193,7 @@ namespace G4 {
             dos.write_string (genre);
             dos.write_size (track);
             dos.write_size (disc);
+            dos.write_uint32 (duration);
         }
 
         public void parse_tags () {

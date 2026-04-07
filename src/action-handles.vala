@@ -23,6 +23,7 @@ namespace G4 {
     public const string ACTION_TOGGLE_SORT = "toggle-sort";
     public const string ACTION_TRASH_FILE = "trash-file";
     public const string ACTION_QUIT = "quit";
+    public const string ACTION_TOGGLE_LOVED = "toggle-loved";
 
     public const string ACTION_WIN = "win.";
     public const string ACTION_BUTTON = "button";
@@ -64,6 +65,7 @@ namespace G4 {
                 { ACTION_TOGGLE_SORT, toggle_sort },
                 { ACTION_TRASH_FILE, trash_file, "s" },
                 { ACTION_EDIT_SMART_PLAYLIST, edit_smart_playlist, "s" },
+                { ACTION_TOGGLE_LOVED, toggle_loved },
                 { ACTION_QUIT, () => _app.quit () }
             };
             app.add_action_entries (action_entries, this);
@@ -272,6 +274,20 @@ namespace G4 {
                 _app.sort_mode = SortMode.ALBUM;
             else
                 _app.sort_mode = _app.sort_mode + 1;
+        }
+
+        private void toggle_loved (SimpleAction action, Variant? parameter) {
+            var uri = parameter?.get_string () ?? _app.current_music?.uri;
+            if (uri != null) {
+                var music = _app.loader.find_cache ((!)uri);
+                if (music != null) {
+                    var m = (!)music;
+                    m.loved = !m.loved;
+                    _app.loader.loved_cache.set_loved (m.uri, m.loved);
+                    _app.music_changed (m);
+                    _app.loader.library.update_smart_playlists_for_music (m, _app);
+                }
+            }
         }
 
         private void trash_file (SimpleAction action, Variant? parameter) {

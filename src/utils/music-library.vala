@@ -485,6 +485,30 @@ namespace G4 {
             return playlist;
         }
 
+        public void update_smart_playlists_for_music (Music music, Application app) {
+            _playlists.foreach ((name, list) => {
+                if (list is SmartPlaylist) {
+                    var sp = (SmartPlaylist) list;
+                    if (sp.live_updating) {
+                        bool matched = sp.evaluate_music (music);
+                        bool contains = sp.contains (music.uri);
+                        bool changed = false;
+                        if (matched && !contains) {
+                            sp.add_music (music);
+                            changed = true;
+                        } else if (!matched && contains) {
+                            sp.remove_music (music);
+                            changed = true;
+                        }
+                        if (changed) {
+                            sp.apply_limit ();
+                            app.playlist_added (sp);
+                        }
+                    }
+                }
+            });
+        }
+
         public GenericArray<Playlist> get_playlists () {
             var arr = new GenericArray<Playlist> ();
             lock (_playlists) {

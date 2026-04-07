@@ -211,7 +211,21 @@ namespace G4 {
                 var type = head[0] & 0x7f;
                 var size = ((uint32) (head[1]) << 16) | ((uint32) (head[2]) << 8) | head[3];
                 //  print ("FLAC block: %d, %u\n", type, size);
-                if (type == 4) {
+                if (type == 0 && size >= 18) {
+                    var data = new_uint8_array (size);
+                    read_full (stream, data);
+                    uint32 sample_rate = ((uint32) data[10] << 12) | ((uint32) data[11] << 4) | ((uint32) data[12] >> 4);
+                    uint64 total_samples = (((uint64) data[13] & 0x0f) << 32)
+                        | ((uint64) data[14] << 24)
+                        | ((uint64) data[15] << 16)
+                        | ((uint64) data[16] << 8)
+                        | (uint64) data[17];
+                    if (sample_rate > 0 && total_samples > 0) {
+                        uint64 dur = (total_samples * Gst.SECOND) / sample_rate;
+                        tags = tags ?? new Gst.TagList.empty ();
+                        ((!)tags).add (Gst.TagMergeMode.REPLACE, Gst.Tags.DURATION, dur);
+                    }
+                } else if (type == 4) {
                     var data = new_uint8_array (size + 4);
                     read_full (stream, data[4:]);
                     head[0] &= (~0x80); // clear the is-last flag

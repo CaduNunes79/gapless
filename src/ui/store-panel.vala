@@ -378,7 +378,25 @@ namespace G4 {
                 var playlist = (Playlist) item.item;
                 cell.music = playlist;
                 cell.paintable = _loading_paintable;
-                cell.title = playlist.title;
+                
+                uint duration = 0;
+                for (var i = 0; i < playlist.items.length; i++) {
+                    duration += playlist.items[i].duration;
+                }
+                
+                string duration_str = "";
+                if (duration > 0) {
+                    uint mins = (duration + 30) / 60;
+                    uint hrs = mins / 60;
+                    if (hrs > 0) {
+                        duration_str = @", $hrs h $(mins % 60) min";
+                    } else {
+                        duration_str = @", $mins min";
+                    }
+                }
+                
+                var songs_str = ngettext ("%u song", "%u songs", playlist.length).printf (playlist.length);
+                cell.title = @"$(playlist.title) ($songs_str$duration_str)";
             });
             bind_music_list_properties (list);
             return list;

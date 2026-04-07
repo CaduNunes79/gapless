@@ -63,6 +63,7 @@ namespace G4 {
 
         private CoverCache _cover_cache = new CoverCache ();
         private DirMonitor _dir_monitor = new DirMonitor ();
+        private LovedCache _loved_cache = new LovedCache ();
         private MusicLibrary _library = new MusicLibrary ();
         private Progress _progress = new Progress ();
         private TagCache _tag_cache = new TagCache ();
@@ -74,6 +75,12 @@ namespace G4 {
         public MusicLoader () {
             _dir_monitor.add_file.connect (on_file_added);
             _dir_monitor.remove_file.connect (on_file_removed);
+        }
+
+        public LovedCache loved_cache {
+            get {
+                return _loved_cache;
+            }
         }
 
         public CoverCache cover_cache {
@@ -266,6 +273,7 @@ namespace G4 {
         private void add_musics_to_library (GenericArray<Music> musics, GenericArray<Playlist> playlists, bool ignore_exists) {
             for (var i = musics.length - 1; i >= 0; i--) {
                 var music = musics[i];
+                music.loved = _loved_cache.is_loved (music.uri);
                 if (!_library.add_music (music) && ignore_exists)
                     musics.remove_index_fast (i);
             }

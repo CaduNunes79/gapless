@@ -29,6 +29,13 @@
           </object>
         </child>
         <child type="end">
+          <object class="GtkButton" id="loved_btn">
+            <property name="icon-name">non-starred-symbolic</property>
+            <property name="valign">center</property>
+            <property name="action-name">app.toggle-loved</property>
+          </object>
+        </child>
+        <child type="end">
           <object class="GtkMenuButton" id="action_btn">
             <property name="icon_name">view-more-symbolic</property>
           </object>

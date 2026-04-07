@@ -27,7 +27,7 @@ namespace G4 {
                 Object (orientation: Gtk.Orientation.HORIZONTAL, spacing: 6);
                 
                 field_model = new Gtk.StringList (
-                    new string[] { "Album", "Artist", "Title", "Album Artist", "Genre", "Year" }
+                    new string[] { "Album", "Artist", "Title", "Album Artist", "Genre", "Year", "Loved" }
                 );
                 field_drop = new Gtk.DropDown (field_model, null);
                 

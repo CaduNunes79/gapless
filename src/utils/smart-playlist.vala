@@ -5,7 +5,8 @@ namespace G4 {
         TITLE,
         ALBUM_ARTIST,
         GENRE,
-        YEAR;
+        YEAR,
+        LOVED;
 
         public string to_string () {
             switch (this) {
@@ -15,6 +16,7 @@ namespace G4 {
                 case ALBUM_ARTIST: return "Album Artist";
                 case GENRE: return "Genre";
                 case YEAR: return "Year";
+                case LOVED: return "Loved";
                 default: return "";
             }
         }
@@ -27,6 +29,7 @@ namespace G4 {
                 case "Album Artist": return ALBUM_ARTIST;
                 case "Genre": return GENRE;
                 case "Year": return YEAR;
+                case "Loved": return LOVED;
                 default: return TITLE;
             }
         }
@@ -93,6 +96,9 @@ namespace G4 {
                 case SmartPlaylistField.YEAR: 
                     target = music.get_date_string ();
                     if (target.length >= 4) target = target.substring(0, 4);
+                    break;
+                case SmartPlaylistField.LOVED:
+                    target = music.loved ? "true" : "false";
                     break;
             }
 
