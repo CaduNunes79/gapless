@@ -288,13 +288,13 @@ namespace G4 {
                 cell.music = album;
                 cell.paintable = _loading_paintable;
                 cell.title = album.album;
-                var subtitle = album.get_date_string ();
-                if (artist == null && genre == null && album_artist.length > 0)
-                    subtitle = album_artist + " " + subtitle;
+                var subtitle = album_artist.length > 0 ? album_artist : album.artist;
+                if (artist != null)
+                    subtitle = "";
                 cell.subtitle = subtitle.length > 0 ? subtitle : " ";
             });
             bind_music_list_properties (list);
-            return list;
+            return list; 
         }
 
         private MusicList create_artist_list () {

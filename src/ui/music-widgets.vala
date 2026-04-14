@@ -339,9 +339,12 @@ namespace G4 {
         section2.append_item (create_menu_item_for_uri (uri, _("Show _Tags…"), ACTION_APP + ACTION_SHOW_TAGS));
         section2.append_item (create_menu_item_for_uri (uri, _("Show Music _File"), ACTION_APP + ACTION_SHOW_FILE));
         var menu = new Menu ();
+        var loved_item = create_menu_item_for_uri (uri, music.loved ? _("Remove from _Loved") : _("Mark as _Loved"), ACTION_APP + ACTION_TOGGLE_LOVED);
+        loved_item.set_icon (new ThemedIcon ("emblem-favorite-symbolic"));
+        menu.append_item (loved_item);
         menu.append_item (create_menu_item_for_uri (uri, _("Add to _Playlist…"), ACTION_APP + ACTION_ADD_TO_PLAYLIST));
         menu.append_section (null, section);
-        menu.append_section (null, section2);
+        menu.append_section (null, section2); 
         return menu;
     }
 
