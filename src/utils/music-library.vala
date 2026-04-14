@@ -420,7 +420,6 @@ namespace G4 {
             lock (_albums) {
                 if (!_albums.lookup_extended (album_key, out key, out album)) {
                     album = new Album (music);
-                    album.album_artist = "";
                     _albums[album_key] = album;
                 }
             }
